@@ -6,10 +6,11 @@ import Rutas_productos from "./Rutas/Rutas_productos.js";
 
 const app = express();
 
-app.use(cors());
+app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5173" }));
 app.use(helmet());
 app.use(morgan("dev"));
 app.use(express.json());
 
 app.use("/api/products", Rutas_productos);
-app.listen(3000, () => console.log("API en http://localhost:3000"));
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`API en puerto ${PORT}`));
