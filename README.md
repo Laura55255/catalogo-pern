@@ -125,3 +125,69 @@ Las pruebas están en `backend/tests/productos.test.js` y simulan la base de dat
 - Tablero de GitHub Projects: _pegar enlace aquí_
 - Flujo de tarjetas: Pendiente → Lista para iniciar → En desarrollo → En revisión → Liberada
 - Etiquetas de incremento: `u4-j1`, `u4-j2`, …
+
+
+
+## Despliegue (jornada 5)
+
+| Parte | Servicio | URL |
+|-------|----------|-----|
+| Frontend (React compilado) | Render · Static Site `catalogo-pern-web` | https://catalogo-pern-web.onrender.com |
+| API (Express) | Render · Web Service `catalogo-pern-api` | https://catalogo-pern-api.onrender.com/api/products |
+| Base de datos | Neon (PostgreSQL) | — |
+
+```
+Navegador (cualquier equipo) ──▶ Static Site (dist/) ──HTTPS──▶ API en Render ──SQL──▶ Neon
+```
+
+### Compilación de React
+
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+Genera `frontend/dist/` (`index.html` + `assets/`). En Render el Static Site usa:
+
+| Campo | Valor |
+|-------|-------|
+| Repositorio / rama | `main` |
+| Root Directory | `frontend` |
+| Build Command | `npm install && npm run build` |
+| Publish Directory | `dist` |
+
+### Variables del entorno de despliegue
+
+Se configuran en el panel de Render (**Environment**), nunca en el repositorio.
+
+| Servicio | Variable | Valor |
+|----------|----------|-------|
+| API (Web Service) | `DATABASE_URL` | Cadena de conexión de Neon (secreto) |
+| API (Web Service) | `FRONTEND_URL` | `https://catalogo-pern-web.onrender.com` (sin `/` final) |
+| API (Web Service) | `PORT` | Lo asigna Render; no es necesario fijarlo |
+| Frontend (Static Site) | `VITE_API_URL` | `https://catalogo-pern-api.onrender.com` (sin `/` final) |
+
+Notas:
+
+- `VITE_API_URL` se incorpora **al compilar**. Si cambia, hay que volver a desplegar el frontend.
+- `FRONTEND_URL` debe coincidir exactamente con el origen del frontend; si no, el navegador bloquea las peticiones por CORS.
+- Para que `/products/:id` abra al recargar, el Static Site necesita una regla de reescritura `/*` → `/index.html` (Render → **Redirects/Rewrites**).
+- El Web Service gratuito se suspende por inactividad: la primera petición puede tardar en responder.
+
+### Comprobar la URL de la API
+
+1. Abrir `https://catalogo-pern-api.onrender.com/api/products`: debe responder **200** con `{ "success": true, "data": [...] }` y los productos de Neon.
+2. Abrir `https://catalogo-pern-web.onrender.com` desde **otro equipo** (u otra red): el catálogo debe cargar la misma lista.
+3. En las herramientas del navegador (pestaña Network), las peticiones deben ir a la URL de Render y no a `localhost`.
+
+| Verificación | Resultado | Evidencia |
+|--------------|-----------|-----------|
+| Compilación de React | `vite build` correcto, genera `dist/` | ![build](docs/evidencias/hu05-react-build.png) |
+| Sitio estático publicado | Deploy **Live** en Render | ![static live](docs/evidencias/hu05-render-static-live.png) |
+| API pública | `GET /api/products` devuelve JSON desde Neon | ![api](docs/evidencias/hu05-api-render.png) |
+| Catálogo en la web | Lista de productos cargada desde PostgreSQL | ![web](docs/evidencias/hu05-web-catalogo.png) |
+
+### CRUD en el entorno de práctica
+
+Con datos ficticios, sobre la URL pública: crear (formulario **Registrar producto**), consultar (lista y detalle), editar (detalle del producto) y eliminar (botón **Eliminar**). Evidencias de cada operación en `docs/evidencias/` (Postman y React, jornadas 1 a 4).
