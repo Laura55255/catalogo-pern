@@ -50,6 +50,17 @@ Los archivos `.env` están excluidos de Git. Nunca subas credenciales reales.
 2. Abre el **SQL Editor** de Neon.
 3. Ejecuta el contenido de `database/schema.sql`: crea la tabla `products` e inserta dos productos de ejemplo.
 4. Verifica con `SELECT * FROM products;` (debe devolver 2 filas).
+5. Ejecuta `database/users.sql` en el SQL Editor: crea la tabla `users`.
+6. Desde `backend`, crea los usuarios de prueba (ficticios):
+
+   ```bash
+   node scripts/seed-users.js
+   ```
+
+   | Correo | Contraseña | Rol |
+   |--------|------------|-----|
+   | `admin@itcelaya.edu.mx` | `Admin1234` | `admin` |
+   | `user@itcelaya.edu.mx` | `User1234` | `visitor` |
 
 ## Arranque en local
 
@@ -78,8 +89,11 @@ La aplicación queda en `http://localhost:5173`.
 | Método | Ruta | Descripción | Respuesta |
 |--------|------|-------------|-----------|
 | GET | `/api/products` | Lista los productos | 200 |
-| GET | /api/products/:id | Obtiene un producto | 200 / 404 |
-| PUT | /api/products/:id | Actualiza el producto completo | 200 / 400 / 404 |
+| GET | `/api/products/:id` | Obtiene un producto | 200 / 404 |
+| POST | `/api/products` | Crea un producto | 201 / 400 |
+| PUT | `/api/products/:id` | Actualiza el producto completo | 200 / 400 / 404 |
+| DELETE | `/api/products/:id` | Elimina un producto | 200 / 404 |
+| POST | `/api/auth/login` | Inicia sesión y devuelve un token | 200 / 400 / 401 |
 
 Con datos:
 
@@ -117,6 +131,14 @@ Petición: `PUT http://localhost:3000/api/products`
 | Caso | Resultado | Evidencia |
 |------|-----------|-----------|
 | Producto modificado | 200, `data` elemento modificaco | ![tabla vacía](docs/evidencias/Postman_put.jpg) |
+
+Petición: `POST http://localhost:3000/api/auth/login`
+
+| Caso | Resultado | Evidencia |
+|------|-----------|-----------|
+| Credenciales correctas | 200, devuelve `token` y `user` | ![login 200](docs/evidencias/login-200.jpg) |
+| Contraseña incorrecta | 401, mensaje genérico | ![login 401](docs/evidencias/login-401.jpg) |
+| Body vacío | 400 | ![login 400](docs/evidencias/login-400.jpg) |
 
 ### Automatizadas (Jest + Supertest)
 
@@ -171,12 +193,12 @@ Genera `frontend/dist/` (`index.html` + `assets/`). En Render el Static Site usa
 
 Se configuran en el panel de Render (**Environment**), nunca en el repositorio.
 
-| Servicio | Variable | Valor |
-|----------|----------|-------|
-| API (Web Service) | `DATABASE_URL` | Cadena de conexión de Neon (secreto) |
-| API (Web Service) | `FRONTEND_URL` | `https://catalogo-pern-web.onrender.com` (sin `/` final) |
-| API (Web Service) | `PORT` | Lo asigna Render; no es necesario fijarlo |
-| Frontend (Static Site) | `VITE_API_URL` | `https://catalogo-pern-api.onrender.com` (sin `/` final) |
+| Archivo | Variable | Descripción | Ejemplo |
+|---------|----------|-------------|---------|
+| `backend/.env` | `DATABASE_URL` | Cadena de conexión de Neon | `postgresql://usuario:contraseña@host/neondb?sslmode=require` |
+| `backend/.env` | `JWT_SECRET` | Secreto para firmar los tokens de sesión | `cadena-larga-aleatoria-de-ejemplo` |
+| `backend/.env` | `FRONTEND_URL` | Origen de React permitido por CORS | `http://localhost:5173` |
+| `frontend/.env` | `VITE_API_URL` | URL de la API que consume React | `http://localhost:3000` |
 
 Notas:
 
@@ -201,3 +223,8 @@ Notas:
 ### CRUD en el entorno de práctica
 
 Con datos ficticios, sobre la URL pública: crear (formulario **Registrar producto**), consultar (lista y detalle), editar (detalle del producto) y eliminar (botón **Eliminar**). Evidencias de cada operación en `docs/evidencias/` (Postman y React, jornadas 1 a 4).
+
+## Acceso por roles (INV01)
+
+Propuesta de login y matriz de permisos en [`docs/inv01-acceso-por-roles.md`](docs/inv01-acceso-por-roles.md).
+El visitante consulta; el administrador crea, edita y elimina.
