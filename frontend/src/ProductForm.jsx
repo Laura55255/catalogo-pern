@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { authHeaders } from "./auth.js";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -17,7 +18,7 @@ export default function ProductForm({ onCreated }) {
     try {
       const res = await fetch(`${API_URL}/api/products`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify(form),
       });
       const json = await res.json();
