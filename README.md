@@ -226,5 +226,67 @@ Con datos ficticios, sobre la URL pública: crear (formulario **Registrar produc
 
 ## Acceso por roles (INV01)
 
-Propuesta de login y matriz de permisos en [`docs/inv01-acceso-por-roles.md`](docs/inv01-acceso-por-roles.md).
-El visitante consulta; el administrador crea, edita y elimina.
+Cualquier persona puede consultar el catálogo sin iniciar sesión. Crear, editar y eliminar productos exige iniciar sesión con rol de administrador. El diagrama del flujo y la propuesta completa están en [`docs/inv01-acceso-por-roles.md`](docs/inv01-acceso-por-roles.md).
+
+### Roles y matriz de permisos
+
+| Acción | Sin sesión | Usuario `visitor` (con sesión) | Administrador (`admin`) |
+|--------|:---:|:---:|:---:|
+| Consultar productos (GET) | Sí | Sí | Sí |
+| Crear producto (POST) | 401 | 403 | Sí |
+| Editar producto (PUT) | 401 | 403 | Sí |
+| Eliminar producto (DELETE) | 401 | 403 | Sí |
+
+- **401**: no hay sesión válida (falta el token, es inválido o expiró).
+- **403**: hay sesión, pero el rol no es `admin`.
+
+### Flujo de inicio de sesión
+
+1. React (`LoginPage.jsx`) envía `{ email, password }` a `POST /api/auth/login`.
+2. Express valida el cuerpo con Zod (400 si es inválido), busca al usuario en `users` y compara la contraseña con el hash guardado (bcryptjs).
+3. Si las credenciales son incorrectas responde **401**.
+4. Si son correctas responde **200** con `{ token, user }`. El token (JWT) lleva `id` y `role`, y dura 1 hora.
+5. React guarda la sesión (`frontend/src/auth.js`) y envía `Authorization: Bearer <token>` en las peticiones de crear, editar y eliminar.
+6. Los botones y formularios de administración solo se muestran si el rol es `admin`. Esto es solo comodidad: la seguridad real está en Express.
+7. Al cerrar sesión, React borra el token y el usuario vuelve a ser visitante.
+
+### Dónde se comprueban identidad y rol en Express
+
+Dos middlewares en `backend/src/Middleware/autorizacion.js` se ejecutan **antes del controlador**:
+
+| Middleware | Qué comprueba | Si falla |
+|------------|---------------|----------|
+| `verificarSesion` | Identidad: que el token exista, esté bien firmado con `JWT_SECRET` y no haya expirado | 401 |
+| `soloAdmin` | Permiso: que el rol del token sea `admin` | 403 |
+
+Se aplican en `backend/src/Rutas/Rutas_productos.js` a POST, PUT y DELETE. El GET queda sin middlewares, por eso es público:
+
+```js
+router.get("/", getProducts);
+router.get("/:id", getProductById);
+router.post("/", verificarSesion, soloAdmin, createProduct);
+router.put("/:id", verificarSesion, soloAdmin, updateProduct);
+router.delete("/:id", verificarSesion, soloAdmin, deleteProduct);
+```
+
+### Pruebas de acceso
+
+Automatizadas (`backend/tests/roles.test.js`, con la base simulada):
+
+| Caso | Resultado |
+|------|-----------|
+| POST, PUT o DELETE sin token | 401 |
+| Token inválido o expirado | 401 |
+| POST, PUT o DELETE con rol `visitor` | 403 |
+| POST con rol `admin` | 201 |
+| PUT y DELETE con rol `admin` | 200 |
+| GET sin sesión | 200 |
+
+Manuales (Postman): primero `POST /api/auth/login`, luego la petición protegida con **Authorization → Bearer Token**.
+
+| Caso | Resultado | Evidencia |
+|------|-----------|-----------|
+| Login como administrador | Entra y ve las acciones de administración | ![admin](docs/evidencias/react-login-admin.png) |
+| Login como visitor | Entra y solo consulta | ![visitor](docs/evidencias/react-login-visitor.png) |
+| Login con credenciales incorrectas | Mensaje de error | ![error](docs/evidencias/react-login-error.png) |
+
