@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import "./App.css";
+import { authHeaders, isAdmin } from "./auth.js";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const toForm = (p) => ({ name: p.name, price: String(p.price), image: p.image });
@@ -44,7 +45,7 @@ export default function ProductPage() {
     try {
       const res = await fetch(`${API_URL}/api/products/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify(form),
       });
       const json = await res.json();
@@ -88,6 +89,8 @@ export default function ProductPage() {
         <p className="price">${Number(product.price).toFixed(2)}</p>
       </article>
 
+
+      {isAdmin() && (
       <form onSubmit={handleSubmit} className="form">
         <h2>Editar producto</h2>
         <input name="name" placeholder="Nombre" value={form.name} onChange={handleChange} />
@@ -99,6 +102,7 @@ export default function ProductPage() {
           {sending ? "Guardando..." : "Guardar cambios"}
         </button>
       </form>
+      )}
     </main>
   );
 }
