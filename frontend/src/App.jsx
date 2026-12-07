@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import "./App.css";
 import ProductForm from "./ProductForm.jsx";
 import { getSession, clearSession, authHeaders } from "./auth.js";
+import ProductImage from "./ProductImage.jsx";
+import Navbar from "./Navbar.jsx";
+import { IconSearch, IconEdit, IconTrash, IconBox } from "./Icons.jsx";
 const API_URL = import.meta.env.VITE_API_URL;
 
 export default function App() {
@@ -13,6 +16,7 @@ export default function App() {
   const [deletingId, setDeletingId] = useState(null);
   const [deleteError, setDeleteError] = useState(null);
   const [session, setSession] = useState(getSession());
+  const [search, setSearch] = useState(""); // COR03: filtro solo visual, no llama a la API
   const admin = session?.user?.role === "admin";
 
   const logout = () => {
@@ -55,62 +59,125 @@ export default function App() {
     }
   };
 
+  const term = search.trim().toLowerCase();
+  const visible = term ? products.filter((p) => p.name.toLowerCase().includes(term)) : products;
+
   return (
-    <main className="container">
-      <header className="topbar">
-        <h1>Catálogo de productos</h1>
-        {session ? (
-          <div>
-            <span>{session.user.email} ({session.user.role})</span>{" "}
-            <button onClick={logout}>Cerrar sesión</button>
-          </div>
-        ) : (
-          <Link to="/login">Iniciar sesión</Link>
-        )}
+    <>
+      <Navbar session={session} onLogout={logout} />
+
+      <header className="hero">
+        <div className="hero-inner">
+          <p className="eyebrow">Catálogo en línea</p>
+          <h1>Catálogo de productos</h1>
+          <p className="hero-sub">
+            Consulta nombre, precio e imagen de cada producto disponible.
+          </p>
+          {!loading && !error && (
+            <div className="hero-stats">
+              <span><strong>{products.length}</strong> productos</span>
+            </div>
+          )}
+        </div>
       </header>
-      {admin && <ProductForm onCreated={(p) => setProducts((prev) => [p, ...prev])} />}
 
-      {loading && <p>Cargando...</p>}
-      {error && <p className="error">{error}</p>}
+      <main className="container">
+        {admin && <ProductForm onCreated={(p) => setProducts((prev) => [p, ...prev])} />}
 
-      {!loading && !error && products.length === 0 && (
-        <p className="empty">Aún no hay productos en el catálogo.</p>
-      )}
+        <div className="toolbar">
+          <h2 className="section-title">Productos</h2>
+          <label className="search">
+            <IconSearch />
+            <input
+              type="search"
+              placeholder="Buscar producto..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Buscar producto"
+            />
+          </label>
+        </div>
 
-      {deleteError && <p className="error">{deleteError}</p>}
-
-      <div className="grid">
-        {products.map((p) => (
-          <article key={p.id} className="card">
-            <img src={p.image} alt={p.name} />
-            <h2>
-              <Link to={`/products/${p.id}`}>{p.name}</Link>
-            </h2>
-            <p className="price">${Number(p.price).toFixed(2)}</p>
-            {!admin ? null : confirmingId === p.id ? (
-              <div className="confirm" role="alertdialog" aria-label="Confirmar eliminación">
-                <p>¿Eliminar "{p.name}"?</p>
-                <button onClick={() => handleDelete(p.id)} disabled={deletingId === p.id}>
-                  {deletingId === p.id ? "Eliminando..." : "Confirmar"}
-                </button>
-                <button onClick={() => setConfirmingId(null)} disabled={deletingId === p.id}>
-                  Cancelar
-                </button>
+        {loading && (
+          <div className="grid" aria-busy="true" aria-label="Cargando catálogo">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="card skeleton">
+                <div className="skeleton-img" />
+                <div className="card-body">
+                  <div className="skeleton-line" />
+                  <div className="skeleton-line short" />
+                </div>
               </div>
-            ) : (
-              <button
-                className="btn-delete"
-                onClick={() => {
-                  setDeleteError(null);
-                  setConfirmingId(p.id);
-                }}
-              >
-                Eliminar
-              </button>
-            )}
-          </article>
-        ))}
-      </div>
-    </main>
+            ))}
+          </div>
+        )}
+        {error && <p className="alert alert-error">{error}</p>}
+
+        {!loading && !error && products.length === 0 && (
+          <div className="empty">
+            <IconBox width={40} height={40} />
+            <p>Aún no hay productos en el catálogo.</p>
+          </div>
+        )}
+
+        {!loading && !error && products.length > 0 && visible.length === 0 && (
+          <div className="empty">
+            <IconSearch width={40} height={40} />
+            <p>Ningún producto coincide con "{search}".</p>
+          </div>
+        )}
+
+        {deleteError && <p className="alert alert-error">{deleteError}</p>}
+
+        <div className="grid">
+          {visible.map((p) => (
+            <article key={p.id} className="card">
+              <Link to={`/products/${p.id}`} className="card-media" aria-label={`Ver ${p.name}`}>
+                <ProductImage src={p.image} alt={p.name} />
+              </Link>
+              <div className="card-body">
+                <h3 className="card-title">
+                  <Link to={`/products/${p.id}`}>{p.name}</Link>
+                </h3>
+                <p className="price">${Number(p.price).toFixed(2)}</p>
+
+                {admin && (
+                  <div className="card-actions">
+                    {confirmingId === p.id ? (
+                      <div className="confirm" role="alertdialog" aria-label="Confirmar eliminación">
+                        <p>¿Eliminar <strong>{p.name}</strong>?</p>
+                        <button className="btn btn-danger" onClick={() => handleDelete(p.id)} disabled={deletingId === p.id}>
+                          {deletingId === p.id ? "Eliminando..." : "Confirmar"}
+                        </button>
+                        <button className="btn btn-light" onClick={() => setConfirmingId(null)} disabled={deletingId === p.id}>
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <Link className="btn btn-light" to={`/products/${p.id}`}>
+                          <IconEdit /> Editar
+                        </Link>
+                        <button
+                          className="btn btn-outline-danger btn-delete"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setConfirmingId(p.id);
+                          }}
+                        >
+                          <IconTrash /> Eliminar
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      </main>
+
+      <footer className="footer">Catálogo PERN</footer>
+    </>
   );
 }

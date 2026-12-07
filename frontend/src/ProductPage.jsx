@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import "./App.css";
-import { authHeaders, isAdmin } from "./auth.js";
+import { authHeaders, isAdmin, getSession } from "./auth.js";
+import Navbar from "./Navbar.jsx";
+import { IconArrowLeft, IconEdit, IconCheck } from "./Icons.jsx";
+import ProductImage from "./ProductImage.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL;
-const toForm = (p) => ({ name: p.name, price: String(p.price), image: p.image });
+const toForm = (p) => ({ name: p.name, price: String(p.price), image: p.image ?? "" });
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -46,7 +49,7 @@ export default function ProductPage() {
       const res = await fetch(`${API_URL}/api/products/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify(form),
+        body: JSON.stringify(form), // PUT guarda el formulario completo
       });
       const json = await res.json();
       if (!res.ok) {
@@ -63,46 +66,77 @@ export default function ProductPage() {
     }
   };
 
-  if (status === "loading") return <main className="container"><p>Cargando...</p></main>;
+  // COR03: misma estructura (barra + contenedor) en todos los estados
+  const layout = (children) => (
+    <>
+      <Navbar session={getSession()} />
+      <main className="container">
+        <Link className="back-link" to="/">
+          <IconArrowLeft /> Volver al catálogo
+        </Link>
+        {children}
+      </main>
+      <footer className="footer">Catálogo PERN · TecNM Celaya · Datos ficticios</footer>
+    </>
+  );
+
+  if (status === "loading")
+    return layout(
+      <div className="product-detail">
+        <div className="card skeleton"><div className="skeleton-img square" /></div>
+        <div className="card skeleton detail-info">
+          <div className="skeleton-line" />
+          <div className="skeleton-line short" />
+        </div>
+      </div>
+    );
   if (status === "notfound")
-    return (
-      <main className="container">
-        <p className="error">Producto no encontrado.</p>
-        <Link to="/">Volver al catálogo</Link>
-      </main>
-    );
+    return layout(<div className="empty"><p>Producto no encontrado.</p></div>);
   if (status === "failed")
-    return (
-      <main className="container">
-        <p className="error">No se pudo cargar el producto.</p>
-        <Link to="/">Volver al catálogo</Link>
-      </main>
-    );
+    return layout(<p className="alert alert-error">No se pudo cargar el producto.</p>);
 
-  return (
-    <main className="container">
-      <Link to="/">← Volver al catálogo</Link>
+  return layout(
+    <div className="product-detail">
+      <div className="card detail-media">
+        <ProductImage src={product.image} alt={product.name} />
+      </div>
 
-      <article className="card">
-        <img src={product.image} alt={product.name} />
-        <h2>{product.name}</h2>
-        <p className="price">${Number(product.price).toFixed(2)}</p>
-      </article>
+      <div className="detail-side">
+        <section className="card detail-info">
+          <span className="tag">Producto #{product.id}</span>
+          <h1>{product.name}</h1>
+          <p className="price price-lg">${Number(product.price).toFixed(2)}</p>
+        </section>
 
-
-      {isAdmin() && (
-      <form onSubmit={handleSubmit} className="form">
-        <h2>Editar producto</h2>
-        <input name="name" placeholder="Nombre" value={form.name} onChange={handleChange} />
-        <input name="price" type="number" step="0.01" placeholder="Precio" value={form.price} onChange={handleChange} />
-        <input name="image" placeholder="URL de la imagen" value={form.image} onChange={handleChange} />
-        {errors.map((m) => <p key={m} className="error">{m}</p>)}
-        {saved && <p className="ok">Producto actualizado.</p>}
-        <button type="submit" disabled={sending}>
-          {sending ? "Guardando..." : "Guardar cambios"}
-        </button>
-      </form>
-      )}
-    </main>
+        {isAdmin() && (
+          <form onSubmit={handleSubmit} className="form panel">
+            <div className="panel-head">
+              <span className="panel-icon"><IconEdit /></span>
+              <div>
+                <h2>Editar producto</h2>
+                <p>Los cambios se guardan en la base de datos.</p>
+              </div>
+            </div>
+            <label>
+              Nombre
+              <input name="name" placeholder="Nombre" value={form.name} onChange={handleChange} />
+            </label>
+            <label>
+              Precio
+              <input name="price" type="number" step="0.01" placeholder="0.00" value={form.price} onChange={handleChange} />
+            </label>
+            <label>
+              URL de la imagen
+              <input name="image" type="url" placeholder="https://..." value={form.image} onChange={handleChange} />
+            </label>
+            {errors.map((m) => <p key={m} className="alert alert-error">{m}</p>)}
+            {saved && <p className="alert alert-ok"><IconCheck /> Producto actualizado.</p>}
+            <button type="submit" className="btn btn-primary" disabled={sending}>
+              {sending ? "Guardando..." : "Guardar cambios"}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
   );
 }
