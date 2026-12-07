@@ -76,7 +76,7 @@ export default function ProductPage() {
         </Link>
         {children}
       </main>
-      <footer className="footer">Catálogo PERN · TecNM Celaya · Datos ficticios</footer>
+      <footer className="footer">Catálogo PERN</footer>
     </>
   );
 
