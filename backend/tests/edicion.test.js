@@ -1,11 +1,11 @@
 // Pruebas HU03 · PUT /api/products/:id
-// Se simula la base de datos para no depender de Neon.
+// Se simula la base de datos (Drizzle ORM) para no depender de Neon.
 import { jest, describe, test, expect, beforeEach } from "@jest/globals";
 
-const sqlMock = jest.fn();
+import { db, dbMock as sqlMock } from "./dbMock.js";
 
 jest.unstable_mockModule("../src/Configuracion/Base_de_datos.js", () => ({
-  sql: sqlMock,
+  db,
 }));
 
 const { default: express } = await import("express");
