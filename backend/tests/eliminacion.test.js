@@ -1,11 +1,11 @@
 // Pruebas HU04 · DELETE /api/products/:id
-// Se simula la base de datos para no depender de Neon.
+// Se simula la base de datos (Drizzle ORM) para no depender de Neon.
 import { jest, describe, test, expect, beforeEach } from "@jest/globals";
 
-const sqlMock = jest.fn();
+import { db, dbMock as sqlMock } from "./dbMock.js";
 
 jest.unstable_mockModule("../src/Configuracion/Base_de_datos.js", () => ({
-  sql: sqlMock,
+  db,
 }));
 
 const { default: express } = await import("express");
@@ -36,15 +36,13 @@ describe("DELETE /api/products/:id (HU04)", () => {
   test("tras eliminar, el producto ya no aparece en la lista ni se puede consultar", async () => {
     // Estado simulado de la tabla: el DELETE realmente lo quita
     let tabla = [gorra];
-    sqlMock.mockImplementation(async (strings, ...vals) => {
-      const q = strings.join("?");
-      if (q.includes("DELETE")) {
-        const borrado = tabla.filter((p) => p.id === vals[0]);
-        tabla = tabla.filter((p) => p.id !== vals[0]);
+    sqlMock.mockImplementation(async (ops) => {
+      if (ops.some((o) => o.metodo === "delete")) {
+        const borrado = tabla;
+        tabla = [];
         return borrado;
       }
-      if (q.includes("WHERE id")) return tabla.filter((p) => p.id === vals[0]);
-      return tabla;
+      return tabla; // select (lista o por id)
     });
 
     await request(app).delete("/api/products/1").expect(200);
