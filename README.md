@@ -39,7 +39,7 @@ React (5173) ──HTTP──▶ Express (3000) ──SQL──▶ PostgreSQL (N
 
 | Archivo | Variable | Descripción | Ejemplo |
 |---------|----------|-------------|---------|
-| `backend/.env` | `DATABASE_URL` | Cadena de conexión de Neon | `postgresql://usuario:postgresql://neondb_owner:npg_t0bzxKIH5eCV@ep-ancient-dew-bdpit2ko-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require` |
+| `backend/.env` | `DATABASE_URL` | Cadena de conexión de Neon | `postgresql://usuario:postgresql://neondb_owner:**********************-ancient-dew-bdpit2ko-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require` |
 | `frontend/.env` | `VITE_API_URL` | URL de la API que consume React | `http://localhost:3000` |
 
 Los archivos `.env` están excluidos de Git. Nunca subas credenciales reales.
@@ -59,8 +59,8 @@ Los archivos `.env` están excluidos de Git. Nunca subas credenciales reales.
 
    | Correo | Contraseña | Rol |
    |--------|------------|-----|
-   | `admin@itcelaya.edu.mx` | `Admin1234` | `admin` |
-   | `user@itcelaya.edu.mx` | `User1234` | `visitor` |
+   | `admin@itcelaya.edu.mx` | `****` | `admin` |
+   | `user@itcelaya.edu.mx` | `*****` | `visitor` |
 
 ## Arranque en local
 
@@ -290,3 +290,15 @@ Manuales (Postman): primero `POST /api/auth/login`, luego la petición protegida
 | Login como visitor | Entra y solo consulta | ![visitor](docs/evidencias/react-login-visitor.png) |
 | Login con credenciales incorrectas | Mensaje de error | ![error](docs/evidencias/react-login-error.png) |
 
+### Despliegue en dos servicios
+
+El frontend y el backend se despliegan por separado en Render:
+
+| Servicio | Tipo | Root Directory | Build | Start / Publish |
+|---|---|---|---|---|
+| catalogo-pern-api | Web Service | `backend` | `npm install` | `npm start` |
+| catalogo-pern-web | Static Site | `frontend` | `npm install && npm run build` | Publish: `dist` |
+
+Variables en Render: `DATABASE_URL`, `JWT_SECRET` y `FRONTEND_URL` en el API; `VITE_API_URL` en el Static Site.
+Regla de rewrite en el Static Site: `/*` → `/index.html` (Rewrite).
+Evidencias: `docs/evidencias/cor05-*.png`.
