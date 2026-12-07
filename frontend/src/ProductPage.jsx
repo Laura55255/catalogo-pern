@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import "./App.css";
 import { authHeaders, isAdmin, getSession } from "./auth.js";
@@ -7,21 +7,12 @@ import { IconArrowLeft, IconEdit, IconCheck } from "./Icons.jsx";
 import ProductImage from "./ProductImage.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL;
-const toFormData = (form, file) => {
-  const data = new FormData();
-  data.append("name", form.name);
-  data.append("price", form.price);
-  if (file) data.append("image", file); // si no hay archivo, el servidor conserva la imagen actual
-  return data;
-};
-const toForm = (p) => ({ name: p.name, price: String(p.price) });
+const toForm = (p) => ({ name: p.name, price: String(p.price), image: p.image ?? "" });
 
 export default function ProductPage() {
   const { id } = useParams();
   const [product, setProduct] = useState(null); // último dato confirmado
-  const [form, setForm] = useState({ name: "", price: "" });
-  const [file, setFile] = useState(null); // nueva imagen (opcional)
-  const fileInput = useRef(null);
+  const [form, setForm] = useState({ name: "", price: "", image: "" });
   const [status, setStatus] = useState("loading"); // loading | ready | notfound | failed
   const [errors, setErrors] = useState([]);
   const [saved, setSaved] = useState(false);
@@ -57,9 +48,8 @@ export default function ProductPage() {
     try {
       const res = await fetch(`${API_URL}/api/products/${id}`, {
         method: "PUT",
-        // Sin Content-Type: el navegador lo arma solo (multipart/form-data)
-        headers: authHeaders(),
-        body: toFormData(form, file),
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify(form), // PUT guarda el formulario completo
       });
       const json = await res.json();
       if (!res.ok) {
@@ -68,8 +58,6 @@ export default function ProductPage() {
       }
       setProduct(json.data);
       setForm(toForm(json.data));
-      setFile(null);
-      if (fileInput.current) fileInput.current.value = "";
       setSaved(true);
     } catch {
       setErrors(["No se pudo conectar con el servidor."]);
@@ -88,7 +76,7 @@ export default function ProductPage() {
         </Link>
         {children}
       </main>
-      <footer className="footer">Catálogo PERN</footer>
+      <footer className="footer">Catálogo PERN · TecNM Celaya · Datos ficticios</footer>
     </>
   );
 
@@ -138,8 +126,8 @@ export default function ProductPage() {
               <input name="price" type="number" step="0.01" placeholder="0.00" value={form.price} onChange={handleChange} />
             </label>
             <label>
-              Cambiar imagen (opcional)
-              <input ref={fileInput} name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => { setSaved(false); setFile(e.target.files[0] ?? null); }} />
+              URL de la imagen
+              <input name="image" type="url" placeholder="https://..." value={form.image} onChange={handleChange} />
             </label>
             {errors.map((m) => <p key={m} className="alert alert-error">{m}</p>)}
             {saved && <p className="alert alert-ok"><IconCheck /> Producto actualizado.</p>}

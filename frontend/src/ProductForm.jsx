@@ -1,21 +1,11 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { authHeaders } from "./auth.js";
 import { IconPlus } from "./Icons.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-const toFormData = (form, file) => {
-  const data = new FormData();
-  data.append("name", form.name);
-  data.append("price", form.price);
-  if (file) data.append("image", file);
-  return data;
-};
-
 export default function ProductForm({ onCreated }) {
-  const [form, setForm] = useState({ name: "", price: "" });
-  const [file, setFile] = useState(null);
-  const fileInput = useRef(null);
+  const [form, setForm] = useState({ name: "", price: "", image: "" });
   const [errors, setErrors] = useState([]);
   const [sending, setSending] = useState(false);
 
@@ -29,9 +19,8 @@ export default function ProductForm({ onCreated }) {
     try {
       const res = await fetch(`${API_URL}/api/products`, {
         method: "POST",
-        // Sin Content-Type: el navegador lo arma solo (multipart/form-data)
-        headers: authHeaders(),
-        body: toFormData(form, file),
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify(form),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -41,9 +30,7 @@ export default function ProductForm({ onCreated }) {
         return;
       }
       onCreated(json.data);
-      setForm({ name: "", price: "" });
-      setFile(null);
-      if (fileInput.current) fileInput.current.value = "";
+      setForm({ name: "", price: "", image: "" });
     } catch {
       setErrors(["No se pudo conectar con el servidor."]);
     } finally {
@@ -70,8 +57,8 @@ export default function ProductForm({ onCreated }) {
           <input name="price" type="number" step="0.01" placeholder="0.00" value={form.price} onChange={handleChange} />
         </label>
         <label>
-          Imagen
-          <input ref={fileInput} name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => setFile(e.target.files[0] ?? null)} />
+          URL de la imagen
+          <input name="image" type="url" placeholder="https://..." value={form.image} onChange={handleChange} />
         </label>
       </div>
       {errors.map((m) => (
