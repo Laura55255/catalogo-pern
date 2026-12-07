@@ -1,15 +1,17 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
-import { sql } from "../src/Configuracion/Base_de_datos.js";
+import { db } from "../src/Configuracion/Base_de_datos.js";
+import { users } from "../src/Modelos/esquema.js";
 
-const users = [
+const usuarios = [
   { email: "admin@catalogo.test", pass: "1234", role: "admin" },
   { email: "user@catalogo.test", pass: "1234", role: "visitor" },
 ];
-for (const u of users) {
+for (const u of usuarios) {
   const hash = await bcrypt.hash(u.pass, 10);
-  await sql`INSERT INTO users (email, password_hash, role)
-            VALUES (${u.email}, ${hash}, ${u.role})
-            ON CONFLICT (email) DO NOTHING`;
+  await db
+    .insert(users)
+    .values({ email: u.email, password_hash: hash, role: u.role })
+    .onConflictDoNothing({ target: users.email });
 }
 console.log("Usuarios creados");

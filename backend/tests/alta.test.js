@@ -1,11 +1,11 @@
 // Pruebas HU02  POST /api/products
-// Se simula la base de datos para no depender de Neon.
+// Se simula la base de datos (Drizzle ORM) para no depender de Neon.
 import { jest, describe, test, expect, beforeEach } from "@jest/globals";
 
-const sqlMock = jest.fn();
+import { db, dbMock as sqlMock, valoresInsertados } from "./dbMock.js";
 
 jest.unstable_mockModule("../src/Configuracion/Base_de_datos.js", () => ({
-  sql: sqlMock,
+  db,
 }));
 
 const { default: express } = await import("express");
@@ -35,8 +35,8 @@ describe("POST /api/products (HU02)", () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.id).toBe(3);
     expect(sqlMock).toHaveBeenCalledTimes(1);
-    // El nombre se guarda sin espacios (trim): primer valor de la consulta
-    expect(sqlMock.mock.calls[0][1]).toBe("Gorra");
+    // El nombre se guarda sin espacios (trim)
+    expect(valoresInsertados(sqlMock.mock.calls[0][0]).name).toBe("Gorra");
   });
 
   test("precio inválido responde 400 y no inserta ningún registro", async () => {

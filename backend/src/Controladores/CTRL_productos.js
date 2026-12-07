@@ -1,4 +1,6 @@
-import { sql } from "../Configuracion/Base_de_datos.js";
+import { desc, eq } from "drizzle-orm";
+import { db } from "../Configuracion/Base_de_datos.js";
+import { products } from "../Modelos/esquema.js";
 import { productSchema } from "../validaciones/producto.schema.js";
 
 const MAX_INT = 2147483647;
@@ -23,7 +25,7 @@ const invalidData = (res, parsed) =>
   });
 
 export const getProducts = async (req, res) => {
-  const data = await sql`SELECT * FROM products ORDER BY created_at DESC`;
+  const data = await db.select().from(products).orderBy(desc(products.created_at));
   res.status(200).json({ success: true, data });
 };
 
@@ -32,7 +34,7 @@ export const getProductById = async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return notFound(res);
 
-  const [product] = await sql`SELECT * FROM products WHERE id = ${id}`;
+  const [product] = await db.select().from(products).where(eq(products.id, id));
   if (!product) return notFound(res);
 
   res.status(200).json({ success: true, data: product });
@@ -43,10 +45,10 @@ export const createProduct = async (req, res) => {
   if (!parsed.success) return invalidData(res, parsed);
 
   const { name, price, image } = parsed.data;
-  const [product] = await sql`
-    INSERT INTO products (name, price, image)
-    VALUES (${name}, ${price}, ${image})
-    RETURNING *`;
+  const [product] = await db
+    .insert(products)
+    .values({ name, price: String(price), image })
+    .returning();
 
   res.status(201).json({ success: true, data: product });
 };
@@ -60,11 +62,11 @@ export const updateProduct = async (req, res) => {
   if (!parsed.success) return invalidData(res, parsed);
 
   const { name, price, image } = parsed.data;
-  const [product] = await sql`
-    UPDATE products
-    SET name = ${name}, price = ${price}, image = ${image}
-    WHERE id = ${id}
-    RETURNING *`;
+  const [product] = await db
+    .update(products)
+    .set({ name, price: String(price), image })
+    .where(eq(products.id, id))
+    .returning();
 
   if (!product) return notFound(res);
 
@@ -76,10 +78,10 @@ export const deleteProduct = async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return notFound(res);
 
-  const [product] = await sql`
-    DELETE FROM products
-    WHERE id = ${id}
-    RETURNING *`;
+  const [product] = await db
+    .delete(products)
+    .where(eq(products.id, id))
+    .returning();
 
   if (!product) return notFound(res);
 

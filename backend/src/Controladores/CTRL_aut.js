@@ -1,6 +1,8 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { sql } from "../Configuracion/Base_de_datos.js";
+import { eq } from "drizzle-orm";
+import { db } from "../Configuracion/Base_de_datos.js";
+import { users } from "../Modelos/esquema.js";
 import { loginSchema } from "../validaciones/login.schema.js";
 
 export const login = async (req, res) => {
@@ -9,7 +11,7 @@ export const login = async (req, res) => {
     return res.status(400).json({ success: false, error: "Datos inválidos" });
 
   const { email, password } = parsed.data;
-  const [user] = await sql`SELECT * FROM users WHERE email = ${email}`;
+  const [user] = await db.select().from(users).where(eq(users.email, email));
   const ok = user && (await bcrypt.compare(password, user.password_hash));
   if (!ok)
     return res.status(401).json({ success: false, error: "Correo o contraseña incorrectos" });

@@ -6,9 +6,9 @@ import jwt from "jsonwebtoken";
 
 process.env.JWT_SECRET = "secreto-de-pruebas";
 
-const sqlMock = jest.fn();
+import { db, dbMock as sqlMock } from "./dbMock.js";
 jest.unstable_mockModule("../src/Configuracion/Base_de_datos.js", () => ({
-  sql: sqlMock,
+  db,
 }));
 
 const { default: express } = await import("express");
